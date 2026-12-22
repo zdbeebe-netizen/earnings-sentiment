@@ -1,0 +1,13 @@
+pandas
+numpy
+scipy
+matplotlib
+requests
+beautifulsoup4
+lxml
+yfinance
+pyarrow
+tqdm
+anthropic
+pysentiment2
+jupyter

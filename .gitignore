@@ -1,0 +1,10 @@
+.env
+.venv/
+data/raw/
+data/llm_cache/
+__pycache__/
+*.log
+data/events.parquet
+data/*.log
+report/body.html
+.claude/

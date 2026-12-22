@@ -1,0 +1,9 @@
+{
+  "verdict": [
+    "<b>The LLM reads earnings news far better than the word list.</b> Its forecast ranks the stock's next-day move against SPY with a rank correlation of 0.23, positive in all 16 quarters. The Loughran–McDonald word count scores slightly negative, because corporate releases are uniformly upbeat and counting words can't tell a record quarter from a spun miss.",
+    "<b>Most of that edge is the immediate reaction, which you can't trade.</b> Starting the clock after day 0, the forecast still predicts the next five days (IC 0.09, top-minus-bottom spread about +0.9%, t ≈ 2). That's the post-earnings drift effect, and it fades by 20 days.",
+    "<b>Part of the headline number may be memory.</b> In the most recent six months the overall forecast weakens to insignificance, but the two specific facts the model extracts, guidance raised or lowered and beat or miss, stay significant. Structured extraction holds up better than the model's open-ended opinion."
+  ],
+  "method_score": "Claude Haiku 5.5 reads the first 15,000 characters of each release and returns JSON: tone, guidance (raised / maintained / lowered / none), beat / in line / miss, a −5 to +5 reaction forecast and a one-line rationale. The baseline counts Loughran–McDonald positive and negative words per 100 words.",
+  "footer": "Data: SEC EDGAR 8-K filings (Item 2.02, Exhibit 99.1) and daily adjusted prices from Yahoo Finance. Built with Python, pandas, scipy and the Anthropic API. Not investment advice."
+}

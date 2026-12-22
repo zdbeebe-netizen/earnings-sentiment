@@ -1,0 +1,327 @@
+<title>Reading the Release</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single research-note column (~760px) with full-width chart panels; summary first, method last. */
+:root {
+  --bg: #f7f8fa; --panel: #ffffff; --ink: #0f1720; --ink-2: #4a5462; --ink-3: #7a8391;
+  --rule: #e3e6eb; --grid: #edf0f3;
+  --llm: #2a78d6; --lm: #eb6834; --pos: #1c7a4a; --neg: #c0392b;
+  --font-display: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Inter", -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1216; --panel: #171b21; --ink: #eef1f5; --ink-2: #b4bcc7; --ink-3: #848d99;
+  --rule: #2a3038; --grid: #222830; --llm: #3987e5; --lm: #d95926; --pos: #3fb27a; --neg: #e66767;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f1216; --panel: #171b21; --ink: #eef1f5; --ink-2: #b4bcc7; --ink-3: #848d99;
+  --rule: #2a3038; --grid: #222830; --llm: #3987e5; --lm: #d95926; --pos: #3fb27a; --neg: #e66767;
+  color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.6 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 64px; }
+.wrap { max-width: 920px; margin: 0 auto; display: grid; gap: 40px; }
+.prose { max-width: 680px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.1; font-weight: 700; }
+h2 { font-size: 22px; font-weight: 600; margin-bottom: 6px; }
+h3 { font-size: 15px; font-weight: 600; }
+p { margin: 0 0 12px; color: var(--ink-2); }
+.eyebrow { font: 500 12px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+.lede { font-size: 18px; color: var(--ink-2); margin-top: 14px; max-width: 640px; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 18px; font: 13px var(--font-mono); color: var(--ink-3); }
+.meta b { color: var(--ink); font-weight: 500; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.tile { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 18px; display: grid; gap: 6px; align-content: start; }
+.tile .label { font-size: 13px; color: var(--ink-2); display: flex; align-items: center; gap: 8px; }
+.tile .big { font: 600 30px/1.1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.tile .sub { font-size: 13px; color: var(--ink-3); }
+.swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex: none; }
+
+.verdict { border-left: 3px solid var(--llm); padding: 4px 0 4px 18px; }
+.verdict p { color: var(--ink); font-size: 16px; }
+
+.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 20px; min-width: 0; }
+.panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px; margin-bottom: 12px; }
+.panel-head p { margin: 4px 0 0; font-size: 14px; }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.seg button { font: 500 13px var(--font-body); background: transparent; color: var(--ink-2); border: 0; padding: 6px 12px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--rule); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg button:focus-visible { outline: 2px solid var(--llm); outline-offset: -2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-2); margin-top: 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--ink-3); font: 11px var(--font-mono); }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); font: 12px/1.4 var(--font-mono);
+  padding: 6px 9px; border-radius: 6px; white-space: nowrap; transform: translate(-50%, -110%); opacity: 0; transition: opacity .1s; }
+
+.table-scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { font: 500 12px var(--font-body); color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.05em; }
+td.num { font-family: var(--font-mono); }
+.t { color: var(--ink-3); font-size: 12px; margin-left: 4px; }
+.sig { color: var(--ink); font-weight: 600; }
+
+.examples { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.ex { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 16px; display: grid; gap: 8px; align-content: start; }
+.ex-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ex-top b { font: 600 15px var(--font-mono); }
+.ex-top span { font: 12px var(--font-mono); color: var(--ink-3); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 500 11px var(--font-mono); padding: 2px 8px; border-radius: 99px; border: 1px solid var(--rule); color: var(--ink-2); }
+.ex p { font-size: 14px; margin: 0; }
+.outcome { font: 13px var(--font-mono); }
+.up { color: var(--pos); } .down { color: var(--neg); }
+
+.steps { display: grid; gap: 14px; padding: 0; margin: 0; list-style: none; counter-reset: s; }
+.steps li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; counter-increment: s; }
+.steps li::before { content: counter(s); font: 600 13px var(--font-mono); color: var(--ink-3); border: 1px solid var(--rule); border-radius: 6px; height: 26px; display: grid; place-items: center; }
+.steps p { margin: 2px 0 0; font-size: 14px; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 28px; }
+ul.plain { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 14px; display: grid; gap: 8px; }
+code { font: 13px var(--font-mono); background: var(--grid); padding: 1px 5px; border-radius: 4px; }
+footer { font-size: 13px; color: var(--ink-3); border-top: 1px solid var(--rule); padding-top: 18px; }
+@media (prefers-reduced-motion: reduce) { .tip { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Quant research note · Earnings sentiment</div>
+    <h1 style="margin-top:12px">Can an LLM read an earnings release and call the stock's move?</h1>
+    <p class="lede">I had an AI model read every quarterly earnings press release from 60 large-cap US stocks the moment it hit SEC EDGAR, then tested whether its read predicted the stock's return against the S&amp;P 500 afterward. The benchmark is the Loughran–McDonald finance word list, the standard tool in academic text analysis.</p>
+    <div class="meta" id="meta"></div>
+  </header>
+
+  <section class="tiles" id="tiles"></section>
+
+  <section class="verdict prose" id="verdict"></section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div><h2>Returns by score quintile</h2><p>Releases sorted into five equal groups by score within each quarter. Bars show the average return minus SPY.</p></div>
+      <div class="seg" role="group" aria-label="Horizon" id="hz"></div>
+    </div>
+    <div class="chart" id="qchart"></div>
+    <div class="legend"><span><i class="swatch" style="background:var(--llm)"></i>LLM forecast</span><span><i class="swatch" style="background:var(--lm)"></i>Word-list tone</span></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div><h2>The move around the release</h2><p>Cumulative return minus SPY, from 5 trading days before to 20 after. Day 0 is the first session that could react.</p></div>
+      <div class="seg" role="group" aria-label="Signal" id="carsig"></div>
+    </div>
+    <div class="chart" id="carchart"></div>
+    <div class="legend"><span><i class="swatch" style="background:var(--llm)"></i>Top quintile (most positive)</span><span><i class="swatch" style="background:var(--lm)"></i>Bottom quintile (most negative)</span></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><div><h2>Information coefficient</h2><p>Rank correlation between score and return minus SPY, computed within each quarter and averaged. t-statistic across quarters in grey. In practice an IC of 0.05 is already useful.</p></div></div>
+    <div class="table-scroll"><table id="ictable"></table></div>
+  </section>
+
+  <section class="cols">
+    <div class="panel">
+      <h2>Can you trade it?</h2>
+      <p>Most releases land after the close, so the day-0 move happens before anyone can act. Here the clock starts at the close of day 0, once the news is public and the market has had a full session to price it.</p>
+      <div class="table-scroll"><table id="drifttable"></table></div>
+    </div>
+    <div class="panel">
+      <h2>Is the model remembering?</h2>
+      <p id="recent-intro"></p>
+      <div class="table-scroll"><table id="recenttable"></table></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="prose"><h2>What the model said</h2><p>The three most bullish and three most bearish calls, with what the stock actually did over the next five trading days.</p></div>
+    <div class="examples" id="examples" style="margin-top:14px"></div>
+  </section>
+
+  <section class="cols">
+    <div>
+      <h2 style="margin-bottom:14px">Method</h2>
+      <ol class="steps">
+        <li><div><h3>Collect</h3><p>Every 8-K with Item 2.02 (Results of Operations) from SEC EDGAR, keeping Exhibit 99.1, the press release, and its exact acceptance timestamp.</p></div></li>
+        <li><div><h3>Time it</h3><p>Released before 4:00pm ET on a trading day: that day is day 0. Otherwise, the next session. Returns start from the prior close.</p></div></li>
+        <li><div><h3>Score</h3><p id="m-score"></p></div></li>
+        <li><div><h3>Test</h3><p>Abnormal return = stock minus SPY. Spearman IC per quarter, quintile sorts within quarter, and a top-minus-bottom long/short spread.</p></div></li>
+      </ol>
+    </div>
+    <div>
+      <h2 style="margin-bottom:14px">Limitations</h2>
+      <ul class="plain">
+        <li><b>Survivorship bias.</b> The universe is today's large caps, chosen with hindsight. Companies that shrank or were delisted are missing.</li>
+        <li><b>Model leakage.</b> The LLM may remember how some of these stocks traded. The prompt forbids using that, but the cleanest test only uses releases after the model's training cutoff.</li>
+        <li><b>Press release only.</b> No analyst consensus, so "beat" and "miss" are judged from the company's own language, which is almost always upbeat.</li>
+        <li><b>Small sample.</b> 16 quarters and 60 stocks, so t-statistics have wide error bars. Treat results as directional.</li>
+        <li><b>No trading costs.</b> The long/short spread is a signal test, not a strategy backtest.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+const D = /*DATA*/null/*END*/;
+const NOTE = /*NOTE*/null/*END*/;
+const $ = s => document.querySelector(s);
+const pct = (v, d = 2) => (v >= 0 ? "+" : "−") + Math.abs(v * 100).toFixed(d) + "%";
+const f3 = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(3);
+const H = [1, 5, 20];
+const S = D.signals;
+const hasLLM = "llm_reaction" in S;
+const A = hasLLM ? "llm_reaction" : null, B = "lm_net_tone";
+
+// Header meta
+$("#meta").innerHTML = [
+  ["Releases", D.n_events], ["Stocks", D.n_tickers],
+  ["Period", D.date_range.join(" → ")], ["Model", NOTE.model]
+].map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join("");
+
+// Tiles
+const ic5 = s => D.ic[s]["abret_5d"];
+const ls = s => D.long_short_5d[s];
+const tiles = [];
+if (A) tiles.push({ c: "var(--llm)", label: "LLM forecast · 5-day IC", big: f3(ic5(A).ic), sub: `t = ${ic5(A).t.toFixed(1)}, positive in ${Math.round(ic5(A).hit_rate * 100)}% of quarters` });
+tiles.push({ c: "var(--lm)", label: "Word-list tone · 5-day IC", big: f3(ic5(B).ic), sub: `t = ${ic5(B).t.toFixed(1)}, positive in ${Math.round(ic5(B).hit_rate * 100)}% of quarters` });
+const best = A || B, dls = D.drift_long_short_5d[best];
+tiles.push({ c: "var(--ink)", label: "Tradeable spread · after day 0", big: pct(dls.mean_spread), sub: `${S[best]}, top − bottom quintile over the next 5 days, t = ${dls.t.toFixed(1)}` });
+$("#tiles").innerHTML = tiles.map(t => `<div class="tile"><div class="label"><i class="swatch" style="background:${t.c}"></i>${t.label}</div><div class="big">${t.big}</div><div class="sub">${t.sub}</div></div>`).join("");
+
+$("#verdict").innerHTML = NOTE.verdict.map(p => `<p>${p}</p>`).join("");
+$("#m-score").textContent = NOTE.method_score;
+$("#foot").innerHTML = NOTE.footer;
+
+// Shared SVG helpers
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; }
+function niceTicks(lo, hi, n = 5) {
+  const span = hi - lo || 1, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => span / s <= n) || 10 * mag;
+  const out = []; for (let v = Math.floor(lo / step) * step; v <= hi + 1e-12; v += step) out.push(+v.toFixed(10)); return out;
+}
+function tipFor(container) { const t = document.createElement("div"); t.className = "tip"; container.appendChild(t); return t; }
+function showTip(tip, svg, x, y, html) {
+  const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, k = r.width / vb.width;
+  tip.innerHTML = html; tip.style.left = x * k + "px"; tip.style.top = y * k + "px"; tip.style.opacity = 1;
+}
+
+// Quintile chart
+let hz = 5;
+$("#hz").innerHTML = H.map(h => `<button aria-pressed="${h === hz}" data-h="${h}">${h}-day</button>`).join("");
+$("#hz").onclick = e => { const b = e.target.closest("button"); if (!b) return; hz = +b.dataset.h; [...$("#hz").children].forEach(x => x.setAttribute("aria-pressed", x === b)); drawQ(); };
+function drawQ() {
+  const box = $("#qchart"); box.innerHTML = "";
+  const W = 860, Ht = 300, m = { l: 56, r: 10, t: 14, b: 44 };
+  const sigs = [A, B].filter(Boolean), key = `abret_${hz}d`;
+  const vals = sigs.flatMap(s => [1, 2, 3, 4, 5].map(q => D.quintile_returns[s][key][q] ?? D.quintile_returns[s][key][q + ".0"]));
+  let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals); const pad = (hi - lo) * 0.12; lo -= pad; hi += pad;
+  const ticks = niceTicks(lo, hi); lo = Math.min(lo, ticks[0]); hi = Math.max(hi, ticks[ticks.length - 1]);
+  const y = v => m.t + (hi - v) / (hi - lo) * (Ht - m.t - m.b);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${Ht}`, role: "img", "aria-label": `Average ${hz}-day abnormal return by quintile` }, box);
+  ticks.forEach(t => { el("line", { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), stroke: "var(--grid)" }, svg);
+    el("text", { x: m.l - 8, y: y(t) + 4, "text-anchor": "end" }, svg).textContent = pct(t, 1); });
+  el("line", { x1: m.l, x2: W - m.r, y1: y(0), y2: y(0), stroke: "var(--ink-3)" }, svg);
+  const gw = (W - m.l - m.r) / 5, bw = Math.min(46, gw / (sigs.length + 1.2));
+  const tip = tipFor(box);
+  [1, 2, 3, 4, 5].forEach((q, i) => {
+    const cx = m.l + gw * (i + 0.5);
+    el("text", { x: cx, y: Ht - m.b + 18, "text-anchor": "middle" }, svg).textContent = "Q" + q;
+    if (q === 1 || q === 5) el("text", { x: cx, y: Ht - m.b + 33, "text-anchor": "middle" }, svg).textContent = q === 1 ? "most negative" : "most positive";
+    sigs.forEach((s, k) => {
+      const v = D.quintile_returns[s][key][q] ?? D.quintile_returns[s][key][q + ".0"];
+      const x = cx + (k - (sigs.length - 1) / 2) * (bw + 2) - bw / 2;
+      const y0 = y(0), y1 = y(v), top = Math.min(y0, y1), h = Math.max(1, Math.abs(y1 - y0)), r = Math.min(4, h);
+      const d = v >= 0
+        ? `M${x},${y0} V${top + r} Q${x},${top} ${x + r},${top} H${x + bw - r} Q${x + bw},${top} ${x + bw},${top + r} V${y0} Z`
+        : `M${x},${y0} V${top + h - r} Q${x},${top + h} ${x + r},${top + h} H${x + bw - r} Q${x + bw},${top + h} ${x + bw},${top + h - r} V${y0} Z`;
+      el("path", { d, fill: s === A ? "var(--llm)" : "var(--lm)" }, svg);
+      const hit = el("rect", { x: x - 1, y: m.t, width: bw + 2, height: Ht - m.t - m.b, fill: "transparent", style: "cursor:default" }, svg);
+      hit.addEventListener("mouseenter", () => showTip(tip, svg, x + bw / 2, Math.min(y0, y1), `${S[s]} · Q${q}<br>${pct(v)} vs SPY`));
+      hit.addEventListener("mouseleave", () => tip.style.opacity = 0);
+    });
+  });
+}
+drawQ();
+
+// CAR chart
+let cs = A || B;
+const carSigs = [A, B].filter(Boolean);
+$("#carsig").innerHTML = carSigs.map(s => `<button aria-pressed="${s === cs}" data-s="${s}">${S[s]}</button>`).join("");
+$("#carsig").onclick = e => { const b = e.target.closest("button"); if (!b) return; cs = b.dataset.s; [...$("#carsig").children].forEach(x => x.setAttribute("aria-pressed", x === b)); drawCar(); };
+function drawCar() {
+  const box = $("#carchart"); box.innerHTML = "";
+  const days = D.car_days, P = D.car_paths[cs]; if (!P) return;
+  const top = P["5"], bot = P["1"];
+  const W = 860, Ht = 300, m = { l: 56, r: 16, t: 14, b: 36 };
+  let lo = Math.min(0, ...top, ...bot), hi = Math.max(0, ...top, ...bot); const pad = (hi - lo) * 0.1; lo -= pad; hi += pad;
+  const ticks = niceTicks(lo, hi); lo = Math.min(lo, ticks[0]); hi = Math.max(hi, ticks[ticks.length - 1]);
+  const x = d => m.l + (d - days[0]) / (days[days.length - 1] - days[0]) * (W - m.l - m.r);
+  const y = v => m.t + (hi - v) / (hi - lo) * (Ht - m.t - m.b);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${Ht}`, role: "img", "aria-label": "Cumulative abnormal return paths" }, box);
+  ticks.forEach(t => { el("line", { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), stroke: "var(--grid)" }, svg);
+    el("text", { x: m.l - 8, y: y(t) + 4, "text-anchor": "end" }, svg).textContent = pct(t, 1); });
+  [-5, 0, 5, 10, 15, 20].forEach(d => el("text", { x: x(d), y: Ht - m.b + 18, "text-anchor": "middle" }, svg).textContent = d === 0 ? "day 0" : (d > 0 ? "+" : "") + d);
+  el("line", { x1: m.l, x2: W - m.r, y1: y(0), y2: y(0), stroke: "var(--ink-3)" }, svg);
+  el("line", { x1: x(0), x2: x(0), y1: m.t, y2: Ht - m.b, stroke: "var(--ink-3)", "stroke-dasharray": "3 4" }, svg);
+  const line = arr => arr.map((v, i) => `${i ? "L" : "M"}${x(days[i]).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  el("path", { d: line(top), fill: "none", stroke: "var(--llm)", "stroke-width": 2 }, svg);
+  el("path", { d: line(bot), fill: "none", stroke: "var(--lm)", "stroke-width": 2 }, svg);
+  const last = days.length - 1;
+  [[top, "Top"], [bot, "Bottom"]].forEach(([a, n]) => el("text", { x: x(days[last]) - 4, y: y(a[last]) + (a[last] >= (n === "Top" ? bot : top)[last] ? -8 : 16), "text-anchor": "end", style: "fill:var(--ink-2)" }, svg).textContent = `${n} ${pct(a[last], 1)}`);
+  const cross = el("line", { y1: m.t, y2: Ht - m.b, stroke: "var(--ink-3)", opacity: 0 }, svg);
+  const dA = el("circle", { r: 4, fill: "var(--llm)", stroke: "var(--panel)", "stroke-width": 2, opacity: 0 }, svg);
+  const dB = el("circle", { r: 4, fill: "var(--lm)", stroke: "var(--panel)", "stroke-width": 2, opacity: 0 }, svg);
+  const tip = tipFor(box);
+  const hit = el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: Ht - m.t - m.b, fill: "transparent" }, svg);
+  hit.addEventListener("mousemove", ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * (W / r.width);
+    const i = Math.max(0, Math.min(last, Math.round((px - m.l) / (W - m.l - m.r) * last)));
+    const cx = x(days[i]); cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.setAttribute("opacity", 1);
+    dA.setAttribute("cx", cx); dA.setAttribute("cy", y(top[i])); dA.setAttribute("opacity", 1);
+    dB.setAttribute("cx", cx); dB.setAttribute("cy", y(bot[i])); dB.setAttribute("opacity", 1);
+    showTip(tip, svg, cx, Math.min(y(top[i]), y(bot[i])), `Day ${days[i]}<br>Top ${pct(top[i])} · Bottom ${pct(bot[i])}`);
+  });
+  hit.addEventListener("mouseleave", () => { [cross, dA, dB].forEach(e => e.setAttribute("opacity", 0)); tip.style.opacity = 0; });
+}
+drawCar();
+
+// IC table
+const sigOrder = Object.keys(S);
+$("#ictable").innerHTML = `<thead><tr><th>Signal</th>${H.map(h => `<th>${h}-day IC</th>`).join("")}<th>Long/short 5d</th></tr></thead><tbody>` +
+  sigOrder.map(s => `<tr><td>${s === A ? '<span class="sig">' + S[s] + "</span>" : S[s]}</td>` +
+    H.map(h => { const c = D.ic[s][`abret_${h}d`]; return `<td class="num">${f3(c.ic)}<span class="t">t ${c.t.toFixed(1)}</span></td>`; }).join("") +
+    `<td class="num">${pct(D.long_short_5d[s].mean_spread)}<span class="t">t ${D.long_short_5d[s].t.toFixed(1)}</span></td></tr>`).join("") + "</tbody>";
+
+// Tradeability and recency tables
+const cell = (v, t) => `<td class="num">${f3(v)}<span class="t">${t}</span></td>`;
+$("#drifttable").innerHTML = `<thead><tr><th>Signal</th><th>5-day IC</th><th>20-day IC</th><th>L/S 5d</th></tr></thead><tbody>` +
+  sigOrder.map(s => { const d = D.drift_ic[s], l = D.drift_long_short_5d[s];
+    return `<tr><td>${S[s]}</td>${cell(d.drift_5d.ic, "t " + d.drift_5d.t.toFixed(1))}${cell(d.drift_20d.ic, "t " + d.drift_20d.t.toFixed(1))}<td class="num">${pct(l.mean_spread)}<span class="t">t ${l.t.toFixed(1)}</span></td></tr>`; }).join("") + "</tbody>";
+$("#recent-intro").textContent = `The same tests on the ${D.recent.n} most recent releases (since ${D.recent.start}), the period least likely to be in the model's training data. Pooled IC with p-value; small sample.`;
+$("#recenttable").innerHTML = `<thead><tr><th>Signal</th><th>Day-0 move</th><th>5-day</th><th>Drift 5d</th></tr></thead><tbody>` +
+  sigOrder.map(s => { const r = D.recent.ic[s];
+    return `<tr><td>${S[s]}</td>${["abret_1d", "abret_5d", "drift_5d"].map(k => `<td class="num${r[k].p < 0.05 ? " sig" : ""}">${f3(r[k].ic)}<span class="t">p ${r[k].p.toFixed(2)}</span></td>`).join("")}</tr>`; }).join("") + "</tbody>";
+
+// Examples
+const ex = D.examples || [];
+if (!ex.length) $("#examples").closest("section").hidden = true;
+$("#examples").innerHTML = ex.map(e => `<article class="ex">
+  <div class="ex-top"><b>${e.ticker}</b><span>${e.date}</span></div>
+  <div class="chips"><span class="chip">forecast ${e.forecast > 0 ? "+" : ""}${e.forecast}</span><span class="chip">guidance ${e.guidance}</span><span class="chip">${e.surprise}</span></div>
+  <p>${e.rationale.replace(/</g, "&lt;")}</p>
+  <div class="outcome">Next 5 days vs SPY: <span class="${e.abret_5d >= 0 ? "up" : "down"}">${pct(e.abret_5d)}</span></div>
+</article>`).join("");
+</script>
